@@ -153,20 +153,53 @@ export default function copperlineRouteExtension(pi: ExtensionAPI): void {
       geminiKeyPool.recordError(msg.errorMessage);
     }
     recordAssistantMessageEnd(signals, modelKey, usage, cost, hadToolCalls, isErrorResponse);
-    traceStore.finalizeLastTurn(
-      currentSessionId,
-      {
-        input: Number(usage.input ?? 0),
-        output: Number(usage.output ?? 0),
-        cacheRead: Number(usage.cacheRead ?? 0),
-        cacheWrite: Number(usage.cacheWrite ?? 0),
-        reasoning: Number(usage.reasoning ?? 0),
-        totalTokens: Number(usage.totalTokens ?? 0),
-      },
-      cost,
-      isErrorResponse ? String(msg.stopReason ?? "error") : "ok",
-      typeof msg.durationMs === "number" ? msg.durationMs : undefined,
-    );
+    const usageSnap = {
+      input: Number(usage.input ?? 0),
+      output: Number(usage.output ?? 0),
+      cacheRead: Number(usage.cacheRead ?? 0),
+      cacheWrite: Number(usage.cacheWrite ?? 0),
+      reasoning: Number(usage.reasoning ?? 0),
+      totalTokens: Number(usage.totalTokens ?? 0),
+    };
+    const outcomeLabel = isErrorResponse ? String(msg.stopReason ?? "error") : "ok";
+    const durMs = typeof msg.durationMs === "number" ? msg.durationMs : undefined;
+    const finalized = traceStore.finalizeLastTurn(currentSessionId, usageSnap, cost, outcomeLabel, durMs);
+    if (!finalized) {
+      decisionSeq += 1;
+      traceStore.recordImmediate({
+        timestamp: new Date().toISOString(),
+        sessionId: currentSessionId,
+        decisionId: `pinned-${decisionSeq}`,
+        level: "turn",
+        requestReason: "direct",
+        mode,
+        engineInput: {
+          turnCount: signals.turnCount,
+          prefixTokensEst: usageSnap.input + usageSnap.cacheRead,
+          toolErrorStreak: signals.toolErrorStreak,
+          recentTestFailure: signals.recentTestFailure,
+          maxRepeatEditCount: signals.maxRepeatEditCount,
+          stalledTurns: signals.stalledTurns,
+          warmCacheActive: usageSnap.cacheRead > 0,
+          cumulativeCostUsd: signals.cumulativeCostUsd,
+          sensitiveRules: [],
+          previousModelKey: null,
+          failedModelKey: null,
+          failedError: isErrorResponse && typeof msg.errorMessage === "string" ? msg.errorMessage : null,
+        },
+        engineOutput: { engine: activeEngineName, tier: signals.currentTier, effort: "medium", confidence: 1, reason: "pinned direct run" },
+        policyRulesApplied: ["pinned_direct_telemetry"],
+        stayEstimateUsd: cost.totalUsd,
+        switchEstimateUsd: cost.totalUsd,
+        chosenModelKey: modelKey,
+        chosenThinkingLevel: (msg.thinkingLevel ?? "medium") as ThinkingLevel,
+        switchOccurred: false,
+        actualUsage: usageSnap,
+        actualCost: cost,
+        outcome: outcomeLabel,
+        durationMs: durMs,
+      });
+    }
 
     ctx.ui?.setStatus?.(
       "copperline",

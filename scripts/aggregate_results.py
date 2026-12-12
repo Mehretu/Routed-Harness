@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible aggregator for held-out SWE-rebench runs and Copperline JSONL traces."""
+"""Reproducible aggregator for held-out SWE-rebench runs and per-call timing traces (A, B, Best)."""
 
 from __future__ import annotations
 
@@ -26,10 +26,33 @@ def split_cost(model_key: str, uncached: int, cache_read: int, out: int) -> dict
     }
 
 
+def load_trace_durations(trace_path: Path) -> tuple[list[float], list[float]]:
+    """Return (all_durations_ms, non_error_durations_ms) from a JSONL trace file."""
+    all_durs: list[float] = []
+    ok_durs: list[float] = []
+    if not trace_path.exists():
+        return all_durs, ok_durs
+    for line in trace_path.read_text().splitlines():
+        if not line.strip():
+            continue
+        rec = json.loads(line)
+        dur = rec.get("durationMs")
+        if dur is None:
+            continue
+        dur_f = float(dur)
+        all_durs.append(dur_f)
+        is_err = bool(rec.get("errorMessage")) or str(rec.get("outcome", "")).startswith("error") or rec.get("stopReason") == "error"
+        if not is_err:
+            ok_durs.append(dur_f)
+    return all_durs, ok_durs
+
+
 def summarize_pinned(cfg: str, model_key: str) -> dict:
     rows = []
     tot = {"cached_input_usd": 0.0, "uncached_input_usd": 0.0, "output_usd": 0.0, "total_usd": 0.0}
     passed_cost = {"cached_input_usd": 0.0, "uncached_input_usd": 0.0, "output_usd": 0.0, "total_usd": 0.0}
+    all_durations_ms: list[float] = []
+    ok_durations_ms: list[float] = []
     passed = 0
     in_tok = cache_tok = out_tok = 0
     for p in sorted(glob.glob(str(ROOT / "runs" / cfg / "*.result.json"))):
@@ -42,6 +65,9 @@ def summarize_pinned(cfg: str, model_key: str) -> dict:
         out = int(ar.get("n_output_tokens") or 0)
         uncached = max(0, inp - cr)
         cost = split_cost(model_key, uncached, cr, out)
+        durs, ok_d = load_trace_durations(ROOT / "traces" / cfg / f"{task}.jsonl")
+        all_durations_ms.extend(durs)
+        ok_durations_ms.extend(ok_d)
         in_tok += inp
         cache_tok += cr
         out_tok += out
@@ -51,7 +77,18 @@ def summarize_pinned(cfg: str, model_key: str) -> dict:
             passed += 1
             for k in passed_cost:
                 passed_cost[k] += cost[k]
-        rows.append({"task": task, "reward": reward, "input": inp, "cache_read": cr, "output": out, **cost})
+        rows.append(
+            {
+                "task": task,
+                "reward": reward,
+                "calls": len(durs),
+                "median_call_latency_ms": statistics.median(durs) if durs else None,
+                "input": inp,
+                "cache_read": cr,
+                "output": out,
+                **cost,
+            }
+        )
     return {
         "config": cfg,
         "passed": passed,
@@ -63,6 +100,10 @@ def summarize_pinned(cfg: str, model_key: str) -> dict:
         "total_cost": tot,
         "cost_per_passed_batch_amortized": {k: (v / passed if passed else None) for k, v in tot.items()},
         "cost_per_passed_direct": {k: (v / passed if passed else None) for k, v in passed_cost.items()},
+        "total_calls": len(all_durations_ms),
+        "median_call_latency_ms": statistics.median(all_durations_ms) if all_durations_ms else None,
+        "non_error_calls": len(ok_durations_ms),
+        "median_non_error_latency_ms": statistics.median(ok_durations_ms) if ok_durations_ms else None,
         "tasks": rows,
     }
 
@@ -72,6 +113,7 @@ def summarize_best() -> dict:
     tot = {"cached_input_usd": 0.0, "uncached_input_usd": 0.0, "output_usd": 0.0, "total_usd": 0.0}
     passed_cost = {"cached_input_usd": 0.0, "uncached_input_usd": 0.0, "output_usd": 0.0, "total_usd": 0.0}
     all_durations_ms: list[float] = []
+    ok_durations_ms: list[float] = []
     passed = 0
     in_tok = cache_tok = out_tok = 0
     pinned_a_est = 0.0
@@ -82,8 +124,8 @@ def summarize_best() -> dict:
         receipt = json.loads((ROOT / "runs" / "Best" / f"{task}.receipt.json").read_text())
         pinned_a_est += float(receipt.get("estimatedPinnedConfigAUsd", 0.0))
         t_cost = {"cached_input_usd": 0.0, "uncached_input_usd": 0.0, "output_usd": 0.0, "total_usd": 0.0}
-        durs: list[float] = []
-        for line in (ROOT / "traces" / "heldout" / f"{task}.jsonl").read_text().splitlines():
+        trace_path = ROOT / "traces" / "heldout" / f"{task}.jsonl"
+        for line in trace_path.read_text().splitlines():
             rec = json.loads(line)
             if rec.get("actualCost"):
                 ac = rec["actualCost"]
@@ -91,9 +133,9 @@ def summarize_best() -> dict:
                 t_cost["uncached_input_usd"] += float(ac.get("uncachedInputUsd", 0.0))
                 t_cost["output_usd"] += float(ac.get("outputUsd", 0.0))
                 t_cost["total_usd"] += float(ac.get("totalUsd", 0.0))
-            if rec.get("durationMs") is not None:
-                durs.append(float(rec["durationMs"]))
-                all_durations_ms.append(float(rec["durationMs"]))
+        durs, ok_d = load_trace_durations(trace_path)
+        all_durations_ms.extend(durs)
+        ok_durations_ms.extend(ok_d)
         in_tok += int(receipt.get("totalInputTokens", 0))
         cache_tok += int(receipt.get("totalCacheReadTokens", 0))
         out_tok += int(receipt.get("totalOutputTokens", 0))
@@ -107,7 +149,7 @@ def summarize_best() -> dict:
             {
                 "task": task,
                 "reward": reward,
-                "turns": len(durs),
+                "calls": len(durs),
                 "median_call_latency_ms": statistics.median(durs) if durs else None,
                 **t_cost,
             }
@@ -124,8 +166,10 @@ def summarize_best() -> dict:
         "counterfactual_pinned_a_usd": pinned_a_est,
         "cost_per_passed_batch_amortized": {k: (v / passed if passed else None) for k, v in tot.items()},
         "cost_per_passed_direct": {k: (v / passed if passed else None) for k, v in passed_cost.items()},
-        "total_routed_calls": len(all_durations_ms),
+        "total_calls": len(all_durations_ms),
         "median_call_latency_ms": statistics.median(all_durations_ms) if all_durations_ms else None,
+        "non_error_calls": len(ok_durations_ms),
+        "median_non_error_latency_ms": statistics.median(ok_durations_ms) if ok_durations_ms else None,
         "tasks": rows,
     }
 
