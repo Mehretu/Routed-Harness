@@ -1,0 +1,23 @@
+{
+  "sessionId": "2026-12-12T06-55-33-025Z_01a26909-169e-70cc-bcc0-0fbd67b98c3e",
+  "mode": "auto",
+  "engine": "rules",
+  "totalCalls": 11,
+  "subtaskCalls": 0,
+  "switchCount": 1,
+  "cacheHitRate": 0.759,
+  "totalInputTokens": 210940,
+  "totalCacheReadTokens": 160072,
+  "totalOutputTokens": 3384,
+  "actualTotalUsd": 0.021795,
+  "actualCachedInputUsd": 0.004002,
+  "actualUncachedInputUsd": 0.012717,
+  "actualOutputUsd": 0.005076,
+  "subtaskCostUsd": 0,
+  "estimatedPinnedConfigAUsd": 0.113687,
+  "estimatedSavingsUsd": 0.091892,
+  "modelCallCounts": {
+    "google/gemini-3.1-flash-lite": 10,
+    "google/gemini-4-hydrogen": 1
+  }
+}
