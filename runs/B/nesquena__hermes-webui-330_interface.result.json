@@ -1,9 +1,9 @@
 {
     "schema_version": 1,
-    "id": "052e2d68-0701-4b3c-9b83-4d2d14a90dad",
+    "id": "4690aca9-f916-44e1-8b1f-20fb7b798216",
     "task_name": "swe-rebench/nesquena__hermes-webui-330_interface",
-    "trial_name": "nesquena__hermes-webui-330_inter__EjoZRtZ",
-    "trial_uri": "file:///Users/mehret/Desktop/trp2-week1-routed-harness/jobs/2026-12-12__10-20-46/nesquena__hermes-webui-330_inter__EjoZRtZ",
+    "trial_name": "nesquena__hermes-webui-330_inter__Q6AtejN",
+    "trial_uri": "file:///Users/mehret/Desktop/trp2-week1-routed-harness/jobs/2026-12-12__11-05-59/nesquena__hermes-webui-330_inter__Q6AtejN",
     "task_id": {
         "org": "swe-rebench",
         "name": "nesquena__hermes-webui-330_interface",
@@ -23,8 +23,8 @@
             "download_dir": null,
             "source": "swe-rebench/swe-rebench-leaderboard"
         },
-        "trial_name": "nesquena__hermes-webui-330_inter__EjoZRtZ",
-        "trials_dir": "jobs/2026-12-12__10-20-46",
+        "trial_name": "nesquena__hermes-webui-330_inter__Q6AtejN",
+        "trials_dir": "jobs/2026-12-12__11-05-59",
         "install_only": false,
         "timeout_multiplier": 1.0,
         "agent_timeout_multiplier": null,
@@ -80,7 +80,7 @@
         "artifacts": [],
         "extra_instruction_paths": [],
         "extra_instructions": [],
-        "job_id": "7f180cac-86f3-4d56-afa1-6b01cb6bbc0d",
+        "job_id": "5db56c71-adbd-4302-afd8-189d39946ace",
         "source_trial": null
     },
     "agent_info": {
@@ -114,23 +114,23 @@
     },
     "verifier_environment_mode": "shared",
     "exception_info": null,
-    "started_at": "2026-12-12T07:46:18.000452Z",
-    "finished_at": "2026-12-12T07:49:53.435710Z",
+    "started_at": "2026-12-12T08:40:46.954668Z",
+    "finished_at": "2026-12-12T08:43:20.504869Z",
     "environment_setup": {
-        "started_at": "2026-12-12T07:46:18.003439Z",
-        "finished_at": "2026-12-12T07:46:30.635642Z"
+        "started_at": "2026-12-12T08:40:46.957880Z",
+        "finished_at": "2026-12-12T08:40:58.789343Z"
     },
     "agent_setup": {
-        "started_at": "2026-12-12T07:46:30.635757Z",
-        "finished_at": "2026-12-12T07:49:25.950508Z"
+        "started_at": "2026-12-12T08:40:58.789499Z",
+        "finished_at": "2026-12-12T08:42:52.901116Z"
     },
     "agent_execution": {
-        "started_at": "2026-12-12T07:49:25.951649Z",
-        "finished_at": "2026-12-12T07:49:45.851651Z"
+        "started_at": "2026-12-12T08:42:52.904894Z",
+        "finished_at": "2026-12-12T08:43:12.897745Z"
     },
     "verifier": {
-        "started_at": "2026-12-12T07:49:46.285229Z",
-        "finished_at": "2026-12-12T07:49:49.079192Z"
+        "started_at": "2026-12-12T08:43:13.373428Z",
+        "finished_at": "2026-12-12T08:43:16.180758Z"
     },
     "step_results": null,
     "reward_valid": true

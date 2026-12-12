@@ -1,9 +1,9 @@
 {
     "schema_version": 1,
-    "id": "962d70c6-92c8-4f6f-a404-81cc01477a9b",
+    "id": "e83fa7f9-7efe-41e4-9f31-5698feb36ac0",
     "task_name": "swe-rebench/sigma67__ytmusicapi-909_interface",
-    "trial_name": "sigma67__ytmusicapi-909_interfac__H3rxuUE",
-    "trial_uri": "file:///Users/mehret/Desktop/trp2-week1-routed-harness/jobs/2026-12-12__10-20-46/sigma67__ytmusicapi-909_interfac__H3rxuUE",
+    "trial_name": "sigma67__ytmusicapi-909_interfac__QjjnDRk",
+    "trial_uri": "file:///Users/mehret/Desktop/trp2-week1-routed-harness/jobs/2026-12-12__11-05-59/sigma67__ytmusicapi-909_interfac__QjjnDRk",
     "task_id": {
         "org": "swe-rebench",
         "name": "sigma67__ytmusicapi-909_interface",
@@ -23,8 +23,8 @@
             "download_dir": null,
             "source": "swe-rebench/swe-rebench-leaderboard"
         },
-        "trial_name": "sigma67__ytmusicapi-909_interfac__H3rxuUE",
-        "trials_dir": "jobs/2026-12-12__10-20-46",
+        "trial_name": "sigma67__ytmusicapi-909_interfac__QjjnDRk",
+        "trials_dir": "jobs/2026-12-12__11-05-59",
         "install_only": false,
         "timeout_multiplier": 1.0,
         "agent_timeout_multiplier": null,
@@ -80,7 +80,7 @@
         "artifacts": [],
         "extra_instruction_paths": [],
         "extra_instructions": [],
-        "job_id": "7f180cac-86f3-4d56-afa1-6b01cb6bbc0d",
+        "job_id": "5db56c71-adbd-4302-afd8-189d39946ace",
         "source_trial": null
     },
     "agent_info": {
@@ -114,23 +114,23 @@
     },
     "verifier_environment_mode": "shared",
     "exception_info": null,
-    "started_at": "2026-12-12T07:43:35.502841Z",
-    "finished_at": "2026-12-12T07:46:17.977020Z",
+    "started_at": "2026-12-12T08:38:05.456381Z",
+    "finished_at": "2026-12-12T08:40:46.932803Z",
     "environment_setup": {
-        "started_at": "2026-12-12T07:43:35.505718Z",
-        "finished_at": "2026-12-12T07:43:47.085641Z"
+        "started_at": "2026-12-12T08:38:05.459314Z",
+        "finished_at": "2026-12-12T08:38:16.876296Z"
     },
     "agent_setup": {
-        "started_at": "2026-12-12T07:43:47.085807Z",
-        "finished_at": "2026-12-12T07:45:50.894751Z"
+        "started_at": "2026-12-12T08:38:16.876426Z",
+        "finished_at": "2026-12-12T08:40:19.356903Z"
     },
     "agent_execution": {
-        "started_at": "2026-12-12T07:45:50.895807Z",
-        "finished_at": "2026-12-12T07:46:10.700351Z"
+        "started_at": "2026-12-12T08:40:19.359335Z",
+        "finished_at": "2026-12-12T08:40:39.763325Z"
     },
     "verifier": {
-        "started_at": "2026-12-12T07:46:11.165520Z",
-        "finished_at": "2026-12-12T07:46:13.733788Z"
+        "started_at": "2026-12-12T08:40:40.196048Z",
+        "finished_at": "2026-12-12T08:40:42.693168Z"
     },
     "step_results": null,
     "reward_valid": true
