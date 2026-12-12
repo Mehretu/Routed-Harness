@@ -1,29 +1,33 @@
 # Week 1 Engineering Memo — Copperline Routed Harness (`MEMO.md`)
 
-**To:** Engineering & Evaluation Review  
-**From:** Mehret Abreham  
+**To:** Copperline Engineering Leadership & Evaluation Review  
+**From:** Mehretu Abreham  
 **Date:** December 12, 2026  
-**Subject:** Copperline Pi Routing Extension — Held-Out SWE-rebench Results & Production Readiness Assessment
+**Subject:** Should Copperline Enable `copperline/auto` Routing? — Recommendation & Held-Out Evidence
 
-## Executive Summary
+## Recommendation: Do Not Enable Org-Wide Yet (Gate Behind 3 Fixes + Paid Quotas)
 
-We built and evaluated **Copperline**, a policy-enforced model routing extension for Pi (`@earendil-works/pi-coding-agent`) running inside Harbor `0.28.0` across 5 held-out SWE-rebench tasks (`HELDOUT.md`). Against two pinned baselines — **Config A** (`google/gemini-4-hydrogen`, `0/5` pass) and **Config B** (`openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`, `1/5` pass, solving `copier-org__copier-2646` in `22m 38s` at `$0.00`) — **Copperline Auto (`Best`)** achieved **`1/5` pass** (`olofk__fusesoc-776_interface`), cutting spend on that task by **74.3%** (`$0.0321` vs `$0.1247`) and runtime by **5.8x** (`62.2s` vs `363.2s`) relative to Config A. Across all 5 tasks, Copperline executed **4.34x more token volume** than Config A (`1.31M` vs `302k` input tokens) at an estimated **74.5% counterfactual cost reduction** (`$0.2667` actual vs `$1.0458` pinned-A equivalent) while preserving a **58.7%** prompt cache hit rate.
+**Copperline should NOT enable `copperline/auto` as the default router for all 220 engineers yet.** Keep it **opt-in / shadow-gated** (with `/route off` pinning to `google/gemini-4-hydrogen` available on every session) until three concrete blockers are fixed and re-evaluated on billed API tiers.
 
-## What Worked in Live Docker Runs
+**Why (directly from `RESULTS.md`):**
+- **Reliability is not yet production-ready (`1/5` pass rate):** `Best` solved only **`1/5` (20%)** held-out SWE-rebench tasks (`olofk__fusesoc-776_interface`), tying free Config B (`1/5`) and beating quota-truncated Config A (`0/5`). Four of five Best trials aborted on provider `429` limits (`3` on Google's `20 RPD` Tier 3 cap right after escalation; `1` on Google's `250k` input TPM cap on `flash-lite`).
+- **Unit economics are promising, but raw batch cost was higher than Config A:** On equal token volume (`1.31M` input tokens), Best cut counterfactual spend by **`74.5%`** (`$0.2667` actual vs `$1.0458` estimated pinned-A) at a **`2,216.5 ms`** median LLM-call latency (`n = 86` calls, well inside the `4,000 ms` SLO), and solved `olofk` **`74.3%` cheaper** (`$0.0321` vs `$0.1247`) and **`5.8x` faster** (`62.2s` vs `363.2s`) than Config A. However, batch-amortized cost per passed task was **`$0.2667`** (`$0.0208` cached / `$0.2067` uncached / `$0.0393` output), raw 5-task spend exceeded Config A (`$0.2667` vs `$0.2058`), and Best's cache hit rate was `5.5 pp` lower (`58.7%` vs `64.2%`) due to cold prefix rebuilds after mid-session switches.
 
-1. **Decoupled policy enforcement held fail-closed:** `policy.ts` deterministically enforced `policy.json` on every turn with **zero** silent floor downgrades (`s2` = 0). On `copier-org__copier-2646`, reading `pyproject.toml` triggered `sensitive_floor:infra-schema-ci` on turns 15–21 and held thinking effort at `medium` despite continuation rules requesting `low`.
-2. **Cache-aware hysteresis prevented thrashing:** On `pyinfra-dev__pyinfra-1679_interface`, after escalating to Tier 3 on turn 11 (`toolErrorStreak=2`), Copperline logged `hysteresis_hold_warm_cache_continuation` for 6 consecutive turns (14–19) instead of breaking the warm `gemini-4-hydrogen` prefix cache prematurely.
-3. **Live signal escalation fired on real failures:** Copperline escalated from Tier 2 to Tier 3 on `pyinfra` (turn 11, repeated tool errors), `sigma67` (turn 13, failing pytest), and `nesquena` (turn 11, failing pytest) — demonstrating reactive mid-trajectory routing without manual intervention.
-4. **End-to-end cache accounting stayed accurate:** Both Google and OpenRouter reported `cacheRead` cleanly through Pi `1.10.0` into Harbor `0.28.0` (`58.7%`–`90.6%` hit rates, zero `s3` schema inflation).
+Enabling routing org-wide before fixing `429` fallback and TPM pacing would expose engineers to avoidable mid-session aborts without proving an un-truncated pass-rate parity against pinned Config A.
 
-## What Broke (and Why)
+---
 
-The dominant failure mode across all 15 trials was **not** routing logic or prompt-cache invalidation, but **Free Tier quota exhaustion** (`429 RESOURCE_EXHAUSTED`):
+## What Worked in Live Held-Out Runs
 
-- **Google `20 RPD` cap on `gemini-4-hydrogen`** aborted 3/5 Config A trials and 3/5 Best trials right after Tier 3 escalation, because containers restarted at `google#1/4` and Copperline did not fall back in-turn to `gemini-3.1-flash-lite` (`high`) on `429`.
-- **Google `250k` input TPM cap on `gemini-3.1-flash-lite`** halted `copier-org__copier-2646` on turn 21 after six fast ~47k-token turns, exposing that our key pool paced RPM rather than TPM (whereas Config B ran 55 slower turns on `copier` and solved it).
-- **OpenRouter `50 RPD` `:free` cap** was consumed by `copier` (55 calls, `22m 38s`), blocking the remaining 4 Config B tasks.
+1. **Fail-closed policy & floor enforcement (`s2` = `0`):** `policy.ts` deterministically enforced `policy.json` on all `86` Best turns with zero silent floor downgrades. Reading `pyproject.toml` on `copier-org__copier-2646` triggered `sensitive_floor:infra-schema-ci` on turns 15–21 and held thinking effort at `medium` despite continuation rules suggesting `low`.
+2. **Warm-cache continuation hysteresis:** On `pyinfra-dev__pyinfra-1679_interface` (turns 14–19), after escalating to Tier 3 on turn 11 (`toolErrorStreak=2`), `hysteresis_hold_warm_cache_continuation` kept `gemini-4-hydrogen` warm (`3,713`–`9,098` `cacheRead` tokens/turn) instead of thrashing back to Tier 2 and paying a cold prefix rebuild.
+3. **Reactive mid-trajectory escalation:** Live run signals escalated from Tier 2 to Tier 3 on `pyinfra` (turn 11, `toolErrorStreak=2`), `sigma67` (turn 13, `recentTestFailure`), and `nesquena` (turn 11, `recentTestFailure`).
+4. **Transparent engineer controls & accurate cache accounting (`s3` = `0`):** `/route`, `/route off`, `/route engine <rules|advisor>`, and `/route receipt` (with an explicit `[ESTIMATE]` pinned-A baseline) worked cleanly alongside end-to-end `cacheRead` tracking (`58.7%` Best, `64.2%` Config A, `90.6%` Config B).
 
-## Recommendation
+## What Must Be Fixed Before Rollout (Go / No-Go Gates)
 
-Do **not** ship Free Tier keys for multi-task evaluation batches. Before Week 2 benchmarking, prioritize three concrete fixes in `extensions/copperline-route/`: (1) **in-turn `429` fallback** from Tier 3 to Tier 2 (`high`) when all Tier 3 keys are quota-exhausted, (2) **sliding-window TPM tracking** and non-zero initial key-pool sharding across containers, and (3) **explicit Pi version pinning** in `harbor_agent.py`. With those three guards in place on billed API quotas, the routing architecture itself is ready for larger SWE-rebench sweeps.
+| Gate | Failure Observed (`FAILURES.md`) | Required Engineering Change |
+| --- | --- | --- |
+| **1. In-turn `429` fallback** | **F1 / F4:** 3/5 Best trials terminated (`error_finalized`) when Tier 3 hit `429` instead of falling back to Tier 2 (`high`). | Intercept `429`/`5xx` in `index.ts`/`keys.ts`, cool down the exhausted `(model, key)` for `retryDelay`, and fall back in-turn to `google/gemini-3.1-flash-lite` (`high`). |
+| **2. TPM-aware key pacing** | **F2:** `copier` aborted on turn 21 (`250k` input TPM cap on `flash-lite`, `5,246 ms` median latency). | Track sliding-window input TPM per key in `keys.ts`, rotate proactively below `200k` TPM, and shard initial key index across containers. |
+| **3. Billed-tier benchmark & Pi pin** | **F1 / F3 / F5:** Free Tier caps truncated 11/15 trials; Harbor installed Pi `1.10.0` vs local `1.8.0`. | Re-run the 5-task (and expanded) SWE-rebench suite on paid API quotas with Pi pinned in `harbor_agent.py`. **Ship default-on only if Best matches Config A's pass rate within `<= 2 pp` while cutting realized cost per passed task by `>= 30%`.** |
