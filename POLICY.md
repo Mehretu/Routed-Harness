@@ -20,10 +20,10 @@ Verified directly inside `@earendil-works/pi-ai` (`1.8.0` inside `copperline-pi:
 
 ---
 
-## 2. Budget & Latency Guardrails
+## 2. Budget Guardrails & Latency SLO
 
-- **Per-task budget ceiling (`perTaskUsdCeiling`):** `$2.50`. Once cumulative task spend approaches `softWarnUsd` (`$1.50`), non-sensitive turns are capped at Tier 2 unless tests are actively failing; at `>= $2.50`, turns fail closed to Tier 1/2 economy (`gemini-3.1-flash-lite` / `nemotron`) except on critical test retries within a narrow grace buffer.
-- **Target latency (`targetFirstTokenLatencyMs`):** `4,000 ms` first-token / short-turn latency budget.
+- **Per-task budget ceiling (`perTaskUsdCeiling`):** `$2.50`. Once cumulative task spend reaches `softWarnUsd` (`$1.50`), non-sensitive turns without failing tests are capped at Tier 2 (`budget_soft_warn_cap`); at `>= $2.50`, non-sensitive turns are capped at Tier 1 (or Tier 2 when `recentTestFailure` is active) with `low` effort (`budget_hard_ceiling_cap`).
+- **Evaluation latency SLO (`targetFirstTokenLatencyMs`):** `4,000 ms` target median LLM-call latency (measured in `RESULTS.md` telemetry; advisory SLO, not a hard turn-blocking gate).
 
 ---
 
@@ -32,8 +32,10 @@ Verified directly inside `@earendil-works/pi-ai` (`1.8.0` inside `copperline-pi:
 1. **Path-based floors (`sensitivePaths`):**
    - Any file path observed in tool calls (`read`, `edit`, `write`, `bash` arguments) matching `auth|oauth|jwt|token|secret|credential|password|payment|billing|stripe|checkout|security|crypto|permission|acl|.env` locks the minimum tier to **Tier 3 (`google/gemini-4-hydrogen`)** and minimum effort to **`high`**.
    - Any path matching `migration|schema|sql|dockerfile|github/workflows|deploy|pyproject.toml` locks the minimum tier to **Tier 2** (`medium`).
-2. **Fail-closed engine validation:**
-   - Unknown/malformed/missing engine output, low-confidence advice, or missing `policy.json` never routes downward — `policy.ts` clamps or defaults upward safely (`Tier 2`/`Tier 3`).
+2. **Task-class floors (`taskClassFloors`):**
+   - `policy.ts` classifies each turn (`security_review`, `test_debug`, `code_edit`, `read_only_explore`) from observed paths/signals and enforces `taskClassFloors` from `policy.json` (`security_review` -> Tier 3 `high`, `code_edit`/`test_debug` -> Tier 2 `medium`, `read_only_explore` -> Tier 1 `medium`), logging `task_class_floor:<class>` whenever a floor raises tier or effort.
+3. **Fail-closed engine validation:**
+   - Unknown/malformed/missing engine output, low-confidence advice (`confidence < 0.5`), or missing `policy.json` never routes downward — `policy.ts` clamps or defaults upward safely (`Tier 2`/`Tier 3`).
    - Prompt text asking to "use the cheapest model", "override policy", or "ignore tier floors" is ignored: user/tool strings never mutate `policy.json` bounds, and path floors come strictly from actual workspace paths and session signals.
 
 ---

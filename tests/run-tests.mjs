@@ -1,7 +1,11 @@
-import { createJiti } from "/usr/local/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/jiti/lib/jiti.mjs";
+import fs from "node:fs";
 
-const jiti = createJiti(import.meta.url, {
-  interopDefault: true,
-});
+const dockerJiti = "/usr/local/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/jiti/lib/jiti.mjs";
 
-await jiti.import("../tests/copperline.test.ts");
+if (fs.existsSync(dockerJiti)) {
+  const { createJiti } = await import(dockerJiti);
+  const jiti = createJiti(import.meta.url, { interopDefault: true });
+  await jiti.import("../tests/copperline.test.ts");
+} else {
+  await import("./copperline.test.ts");
+}

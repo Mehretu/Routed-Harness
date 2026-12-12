@@ -90,6 +90,29 @@ describe("copperline policy loading & fail-closed floors", () => {
     assert.equal(clampThinkingLevel("off", ["low", "medium", "high", "xhigh"]), "low");
     assert.equal(clampThinkingLevel("minimal", ["off", "medium", "high"]), "medium");
   });
+
+  it("enforces taskClassFloors from policy.json when engine advises below class minimum", () => {
+    const policy = loadPolicyConfig(path.resolve("policy.json")).config;
+    const signals = createInitialSignals(1);
+    recordToolStart(signals, "edit", { path: "src/app.py" });
+
+    const outcome = applyPolicyGuardrails({
+      mode: "auto",
+      requestReason: "continuation",
+      previousModel: null,
+      failedModel: null,
+      failedError: null,
+      advice: { engine: "rules", tier: 1, effort: "low", confidence: 0.9, reason: "cheap" },
+      signals,
+      messages: [{ role: "user", content: "fix the bug in src/app.py" }],
+      policy,
+      policyValid: true,
+      isProviderAvailable: allAvailable,
+    });
+    assert.equal(outcome.chosenTier, 2);
+    assert.equal(outcome.chosenModel.thinkingLevel, "medium");
+    assert.ok(outcome.enforcedRules.includes("task_class_floor:code_edit"));
+  });
 });
 
 describe("pre-switch cache pricing, compaction reset, and OpenRouter payload clamp", () => {
@@ -145,6 +168,25 @@ describe("pre-switch cache pricing, compaction reset, and OpenRouter payload cla
     });
     assert.equal(getModelKey(held.chosenModel), "google/gemini-4-hydrogen");
     assert.equal(held.hysteresisHeld, true);
+
+    // Non-continuation downgrade attempt at 160k warm tokens is blocked directly by compareStayVsSwitch breakeven check.
+    const breakevenHeld = applyPolicyGuardrails({
+      mode: "auto",
+      requestReason: "user",
+      previousModel: { provider: "google", id: "gemini-4-hydrogen", thinkingLevel: "medium" },
+      failedModel: null,
+      failedError: null,
+      advice: { engine: "rules", tier: 2, effort: "low", confidence: 0.9, reason: "step down" },
+      signals,
+      messages: [{ role: "user", content: "x".repeat(600_000) }],
+      policy,
+      policyValid: true,
+      isProviderAvailable: allAvailable,
+      nowMs: now,
+    });
+    assert.equal(getModelKey(breakevenHeld.chosenModel), "google/gemini-4-hydrogen");
+    assert.equal(breakevenHeld.hysteresisHeld, true);
+    assert.ok(breakevenHeld.enforcedRules.includes("hysteresis_cache_breakeven_hold"));
 
     // After session compaction, cache warmth explicitly resets.
     resetCacheOnCompaction(signals, now);

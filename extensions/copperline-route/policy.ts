@@ -238,6 +238,31 @@ export function maxThinkingLevel(a: ThinkingLevel, b: ThinkingLevel): ThinkingLe
   return THINKING_RANK[a] >= THINKING_RANK[b] ? a : b;
 }
 
+export function classifyTaskClass(
+  messages: readonly { role?: string; content?: unknown }[],
+  signals: SessionSignals,
+  matchedSensitiveRules: readonly string[],
+): string {
+  if (matchedSensitiveRules.includes("auth-payments-secrets")) {
+    return "security_review";
+  }
+  if (signals.recentTestFailure || signals.lastTestCommand) {
+    return "test_debug";
+  }
+  if (Object.keys(signals.fileEditCounts).length > 0 || signals.maxRepeatEditCount > 0) {
+    return "code_edit";
+  }
+  const lastUser = [...messages].reverse().find((m) => m?.role === "user");
+  const text = typeof lastUser?.content === "string" ? lastUser.content : "";
+  if (/\b(security|audit|auth|oauth|jwt|payment|secret|vulnerability)\b/i.test(text)) {
+    return "security_review";
+  }
+  if (/\b(fix|edit|patch|refactor|implement|bug|failing test)\b/i.test(text)) {
+    return "code_edit";
+  }
+  return "read_only_explore";
+}
+
 export function evaluateSensitiveFloors(
   observedPaths: readonly string[],
   policy: PolicyConfig,
@@ -410,6 +435,23 @@ export function applyPolicyGuardrails(input: PolicyEvaluationInput): PolicyOutco
       targetTier = sensitive.minTier;
     }
     targetEffort = maxThinkingLevel(targetEffort, sensitive.minThinkingLevel);
+  }
+
+  // 4b. Task-class floor from policy.json (taskClassFloors).
+  const taskClass = classifyTaskClass(messages, signals, sensitive.matchedRules);
+  const classFloor = policy.taskClassFloors?.[taskClass];
+  if (classFloor) {
+    if (targetTier < classFloor.minTier) {
+      targetTier = classFloor.minTier;
+      enforcedRules.push(`task_class_floor:${taskClass}`);
+    }
+    const raisedEffort = maxThinkingLevel(targetEffort, classFloor.minThinkingLevel);
+    if (raisedEffort !== targetEffort) {
+      targetEffort = raisedEffort;
+      if (!enforcedRules.includes(`task_class_floor:${taskClass}`)) {
+        enforcedRules.push(`task_class_floor:${taskClass}`);
+      }
+    }
   }
 
   // 5. Run-signal step-up rules.
