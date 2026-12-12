@@ -1,0 +1,201 @@
+{
+  "version": "1.0.0",
+  "plugin": "copperline-route",
+  "piVersion": "1.8.0",
+  "harborVersion": "0.28.0",
+  "defaultMode": "auto",
+  "engine": "rules",
+  "pinnedConfigA": {
+    "provider": "google",
+    "id": "gemini-4-hydrogen",
+    "thinkingLevel": "medium"
+  },
+  "advisor": {
+    "provider": "google",
+    "id": "gemini-3.1-flash-lite",
+    "thinkingLevel": "minimal",
+    "timeoutMs": 6000,
+    "fallbackEngine": "rules"
+  },
+  "tiers": {
+    "1": {
+      "name": "economy",
+      "primary": {
+        "provider": "openrouter",
+        "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "thinkingLevel": "medium"
+      },
+      "fallback": {
+        "provider": "google",
+        "id": "gemini-3.1-flash-lite",
+        "thinkingLevel": "low"
+      }
+    },
+    "2": {
+      "name": "standard",
+      "primary": {
+        "provider": "google",
+        "id": "gemini-3.1-flash-lite",
+        "thinkingLevel": "medium"
+      },
+      "fallback": {
+        "provider": "openrouter",
+        "id": "google/gemini-3.1-flash-lite",
+        "thinkingLevel": "medium"
+      }
+    },
+    "3": {
+      "name": "frontier",
+      "primary": {
+        "provider": "google",
+        "id": "gemini-4-hydrogen",
+        "thinkingLevel": "medium"
+      },
+      "fallback": {
+        "provider": "google",
+        "id": "gemini-3.1-flash-lite",
+        "thinkingLevel": "high"
+      }
+    }
+  },
+  "models": {
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+      "provider": "openrouter",
+      "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "inputPer1M": 0.0,
+      "outputPer1M": 0.0,
+      "cacheReadPer1M": 0.0,
+      "cacheWritePer1M": 0.0,
+      "cacheTtlSeconds": 0,
+      "cacheMinTokens": 0,
+      "contextWindow": 1000000,
+      "maxTokens": 65536,
+      "openRouterMaxTokensCap": 8192,
+      "allowedThinkingLevels": ["off", "medium", "high"],
+      "defaultThinkingLevel": "medium"
+    },
+    "openrouter/deepseek/deepseek-v4.1-flash": {
+      "provider": "openrouter",
+      "id": "deepseek/deepseek-v4.1-flash",
+      "inputPer1M": 0.051,
+      "outputPer1M": 0.48,
+      "cacheReadPer1M": 0.018,
+      "cacheWritePer1M": 0.0,
+      "cacheTtlSeconds": 300,
+      "cacheMinTokens": 1024,
+      "contextWindow": 1048576,
+      "maxTokens": 943718,
+      "openRouterMaxTokensCap": 8192,
+      "allowedThinkingLevels": ["off", "low", "high", "xhigh", "max"],
+      "defaultThinkingLevel": "low"
+    },
+    "openrouter/google/gemini-3.1-flash-lite": {
+      "provider": "openrouter",
+      "id": "google/gemini-3.1-flash-lite",
+      "inputPer1M": 0.25,
+      "outputPer1M": 1.5,
+      "cacheReadPer1M": 0.025,
+      "cacheWritePer1M": 0.083333,
+      "cacheTtlSeconds": 300,
+      "cacheMinTokens": 1024,
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "openRouterMaxTokensCap": 8192,
+      "allowedThinkingLevels": ["off", "minimal", "low", "medium", "high"],
+      "defaultThinkingLevel": "medium"
+    },
+    "google/gemini-3.1-flash-lite": {
+      "provider": "google",
+      "id": "gemini-3.1-flash-lite",
+      "inputPer1M": 0.25,
+      "outputPer1M": 1.5,
+      "cacheReadPer1M": 0.025,
+      "cacheWritePer1M": 0.0,
+      "cacheTtlSeconds": 300,
+      "cacheMinTokens": 1024,
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "allowedThinkingLevels": ["minimal", "low", "medium", "high"],
+      "defaultThinkingLevel": "medium"
+    },
+    "google/gemini-4-hydrogen": {
+      "provider": "google",
+      "id": "gemini-4-hydrogen",
+      "inputPer1M": 1.5,
+      "outputPer1M": 7.5,
+      "cacheReadPer1M": 0.075,
+      "cacheWritePer1M": 0.0,
+      "cacheTtlSeconds": 300,
+      "cacheMinTokens": 1024,
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "allowedThinkingLevels": ["low", "medium", "high", "xhigh"],
+      "defaultThinkingLevel": "medium"
+    }
+  },
+  "budgets": {
+    "perTaskUsdCeiling": 2.5,
+    "softWarnUsd": 1.5,
+    "targetFirstTokenLatencyMs": 4000,
+    "openRouterMaxTokensCap": 8192,
+    "subtaskMaxTokensCap": 8192,
+    "expectedOutputTokensPerTurn": 600,
+    "remainingHorizonTurnsForStay": 3
+  },
+  "sensitivePaths": [
+    {
+      "name": "auth-payments-secrets",
+      "pattern": "(^|[/_.-])(auth|oauth|jwt|token|secret|credential|password|passwd|payment|billing|stripe|checkout|security|crypto|permission|acl|rbac|\\.env)([/_.-]|$)",
+      "minTier": 3,
+      "minThinkingLevel": "high"
+    },
+    {
+      "name": "infra-schema-ci",
+      "pattern": "(^|[/_.-])(migration|schema|sql|dockerfile|github/workflows|deploy|setup\\.py|pyproject\\.toml)([/_.-]|$)",
+      "minTier": 2,
+      "minThinkingLevel": "medium"
+    }
+  ],
+  "taskClassFloors": {
+    "security_review": {
+      "minTier": 3,
+      "minThinkingLevel": "high"
+    },
+    "code_edit": {
+      "minTier": 2,
+      "minThinkingLevel": "medium"
+    },
+    "test_debug": {
+      "minTier": 2,
+      "minThinkingLevel": "medium"
+    },
+    "read_only_explore": {
+      "minTier": 1,
+      "minThinkingLevel": "medium"
+    }
+  },
+  "stepUpRules": {
+    "toolErrorStreakThreshold": 2,
+    "stepUpOnTestFailure": true,
+    "repeatFileEditThreshold": 3,
+    "stalledTurnsThreshold": 3,
+    "retryStepUp": true
+  },
+  "stepDownRules": {
+    "minCleanTurnsBeforeStepDown": 2,
+    "allowStepDownDuringErrorRecovery": false
+  },
+  "hysteresis": {
+    "minTurnsBeforeSwitchDown": 2,
+    "cacheWarmTtlMarginSeconds": 250,
+    "switchDownBreakEvenMultiplier": 1.15,
+    "minNetSavingsUsdToBreakWarmCache": 0.0005,
+    "preserveWarmCacheOnContinuation": true
+  },
+  "subtask": {
+    "readOnlyTier": 1,
+    "analysisTier": 2,
+    "defaultMaxTurns": 4,
+    "maxSpecChars": 4000
+  }
+}

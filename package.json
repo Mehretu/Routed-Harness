@@ -1,0 +1,15 @@
+{
+  "name": "copperline-route",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Copperline cost- and cache-aware model routing plugin for Pi 1.8.0 and Harbor 0.28.0",
+  "type": "module",
+  "pi": {
+    "extensions": [
+      "./extensions/copperline-route/index.ts"
+    ]
+  },
+  "scripts": {
+    "test": "node tests/run-tests.mjs"
+  }
+}

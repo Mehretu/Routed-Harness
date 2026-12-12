@@ -1,0 +1,10 @@
+.git
+.DS_Store
+interim/
+runs/
+traces/
+node_modules/
+*.log
+*.zip
+.env
+.env.*
